@@ -44,18 +44,14 @@ jobs:
           mkdir -p ~/.ssh/
           echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2.key
           chmod 600 ~/.ssh/ec2.key
-          cat >>~/.ssh/config <<END
-          Host ec2
-            HostName ${{ secrets.EC2_HOST }}
-            User ${{ secrets.EC2_USERNAME }}
-            IdentityFile ~/.ssh/ec2.key
-            StrictHostKeyChecking no
-          END
+          # Desabilitar verificação de host SSH
+          echo "StrictHostKeyChecking no" >> ~/.ssh/config
+          echo "UserKnownHostsFile=/dev/null" >> ~/.ssh/config
           
       - name: Deploy to EC2
         run: |
-          scp -i ~/.ssh/ec2.key deploy.zip ${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }}:~/app/
-          ssh ec2 '
+          scp -o StrictHostKeyChecking=no -i ~/.ssh/ec2.key deploy.zip ${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }}:~/app/
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/ec2.key ${{ secrets.EC2_USERNAME }}@${{ secrets.EC2_HOST }} '
             cd ~/app
             unzip -o deploy.zip
             npm ci --production
