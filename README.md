@@ -85,8 +85,9 @@ Compose + Shell Scripts  ──────▶  Imagem validada no CI   ──�
 │   ├── services/               # Regras de negócio + testes unitários
 │   ├── app.ts                  # Configuração do Express e /health
 │   └── server.ts               # Bootstrap do servidor e DataSource
+├── k8s/                        # Manifestos Kubernetes (Namespace, ConfigMap, Job, Deployment, Ingress, HPA)
 ├── terraform/
-│   ├── modules/network/        # Módulo de VPC, Subnets, IGW, NAT, Route Tables e SGs
+│   ├── modules/                # Módulos AWS: network, rds, s3, ecr e eks
 │   ├── backend.hcl.example     # Modelo de configuração do Remote State S3
 │   ├── terraform.tfvars.example# Modelo de variáveis do ambiente
 │   ├── main.tf / providers.tf / variables.tf / versions.tf / outputs.tf
@@ -137,6 +138,21 @@ export AWS_PROFILE=devops-lab-tf     # perfil AWS autenticado
 terraform init -backend-config=backend.hcl
 terraform validate
 terraform plan
+```
+
+### Opção 4 — Orquestração com Kubernetes (Kind / EKS)
+
+```bash
+# 1. Crie o Secret local a partir do modelo
+cp k8s/02-secret.yaml.example k8s/02-secret.yaml
+
+# 2. (Se usar Kind local) Carregue a imagem no cluster
+docker build -t api-crud-ts:latest .
+kind load docker-image api-crud-ts:latest --name lab-k8s
+
+# 3. Aplique os manifestos
+kubectl apply -f k8s/
+kubectl rollout status deployment/api -n projeto-cloud-devops
 ```
 
 ---

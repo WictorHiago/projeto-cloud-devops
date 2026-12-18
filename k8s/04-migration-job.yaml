@@ -1,0 +1,20 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: api-migrations
+  namespace: projeto-cloud-devops
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrations
+          image: api-crud-ts:latest
+          imagePullPolicy: IfNotPresent
+          command: ["npx", "typeorm", "migration:run", "-d", "dist/database/data-source.js"]
+          envFrom:
+            - configMapRef:
+                name: api-config
+            - secretRef:
+                name: api-secret

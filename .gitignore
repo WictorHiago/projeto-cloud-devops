@@ -138,3 +138,6 @@ dist
 crash.log
 tfplan
 backend.hcl
+
+# K8s
+02-secret.yaml
