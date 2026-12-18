@@ -21,3 +21,8 @@ variable "aws_s3_account_id" {
   type        = string
   default     = "000000000000"
 }
+
+variable "db_password" {
+  type      = string
+  sensitive = true
+}

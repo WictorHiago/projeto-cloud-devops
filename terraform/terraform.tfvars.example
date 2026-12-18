@@ -1,3 +1,5 @@
 aws_region   = "us-east-1"
 project_name = "projeto-cloud-devops"
 environment  = "dev"
+aws_s3_account_id = "ALTERE_PARA_O_SEU_AWS_ACCOUNT_ID"
+db_password = "ALTERE_PARA_UMA_SENHA_FORTE"
