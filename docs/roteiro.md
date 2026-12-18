@@ -126,7 +126,38 @@ A ordem abaixo segue o fluxo real de um projeto em produção: **Container -> Au
 ### Etapa 4 — Infraestrutura como Código com Terraform (`terraform/`)
 *(Pré-requisitos: AWS CLI configurada com `aws login` ou credenciais válidas, e Terraform instalado.)*
 
+Dica antes de começar: fixar o perfil no terminal atual
+
+Para não precisar digitar --profile devops-lab em todo comando:
+
+## no bash
+export AWS_PROFILE=devops-lab
+
+## no powerShekk
+$env:AWS_PROFILE="devops-lab"
+
+fazer login: aws login --profile devops-lab
+depois: aws sts get-caller-identity --profile devops-lab
+
 1. **Remote State (S3):** criar bucket S3 para armazenar o `terraform.tfstate` com versionamento e criptografia, e configurar o bloco `backend "s3"`.
+
+```
+# 1. Criar o bucket na região us-east-1
+aws s3api create-bucket \
+  --bucket nome-do-bucket-xxxxxxxxx \
+  --region us-east-1
+
+# 2. Ativar versionamento (protege contra sobrescrita/exclusão acidental do state)
+aws s3api put-bucket-versioning \
+  --bucket nome-do-bucket-xxxxxxxxxx \
+  --versioning-configuration Status=Enabled
+
+# 3. Bloquear 100% de acesso público (segurança obrigatória para tfstate)
+aws s3api put-public-access-block \
+  --bucket nome-do-bucket-xxxxxxxxxx \
+  --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+```
+
 2. **Rede e Segurança (`modules/network`):**
    - Provisionar VPC, subnets públicas e privadas, Internet Gateway e NAT Gateway.
    - Configurar **Security Groups** em camadas: `sg_alb` (80/443) -> `sg_eks` (3000) -> `sg_rds` (`5432` liberado **apenas** para `sg_eks`).
