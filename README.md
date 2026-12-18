@@ -1,86 +1,162 @@
-# API CRUD com TypeScript, Express, TypeORM e PostgreSQL
+![Cloud & DevOps Pipeline Banner](./assets/Gemini_Generated_Image_26f6f6c1b54cab1a.jpeg)
 
-API REST desenvolvida com TypeScript, Express e TypeORM seguindo princípios **SOLID**, estruturada para práticas de **Cloud & DevOps** (Docker, Shell Scripts, GitHub Actions, Terraform e Kubernetes).
+# Projeto Cloud & DevOps: API REST TypeScript do Local à AWS
 
-## Tecnologias
+## Sobre este Repositório
 
-- **Node.js 20+ / TypeScript**
-- **Express**
-- **TypeORM** + **PostgreSQL 16** (com Migrations e Soft Delete)
-- **Jest** (Testes unitários com cobertura)
-- **Docker** & **Docker Compose** (Multi-stage build + usuário non-root)
-- **GitHub Actions** (CI + Build Docker + Scan de vulnerabilidades com Trivy)
-- **Terraform** (Infraestrutura como Código na AWS)
+Este repositório documenta e implementa um projeto completo de **Cloud & DevOps**, construído de forma progressiva, modular e orientada a boas práticas de engenharia e produção.
+
+A jornada começa com uma **API REST em Node.js + TypeScript + Express + TypeORM** seguindo princípios **SOLID** — com migrations, soft delete, testes unitários (Jest) e banco **PostgreSQL** containerizado via **Docker & Docker Compose** — e evolui para automação com **Shell Scripts**, pipeline **CI/CD no GitHub Actions** (com scan de segurança **Trivy**), **Infraestrutura como Código (IaC) com Terraform** na AWS (VPC Multi-AZ, Security Groups em camadas, Remote State no S3, RDS, ECR e EKS) e orquestração com **Kubernetes**.
+
+```text
+[ Local - Docker & API ]          [ CI/CD - GitHub Actions ]          [ Cloud AWS - Terraform (IaC) ]
+Etapa 1: API + TypeORM + PG       Etapa 3: Testes + Coverage          Etapa 4: Remote State S3
+         │                                 │                                   │
+         ▼                                 ▼                                   ▼
+Etapa 2: Dockerfile Multi-stage   Build Docker + Scan Trivy           VPC (2 AZs) + NAT + SGs
+         │                                 │                                   │
+         ▼                                 ▼                                   ▼
+Compose + Shell Scripts  ──────▶  Imagem validada no CI   ────────▶   RDS + S3 + ECR + EKS (K8s)
+```
+
+---
+
+## Tecnologias e Ferramentas
+
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js_20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white)
+![TypeORM](https://img.shields.io/badge/TypeORM-FE0803?style=for-the-badge&logo=typeorm&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Jest](https://img.shields.io/badge/Jest-C21325?style=for-the-badge&logo=jest&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-7B42BC?style=for-the-badge&logo=terraform&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS-232F3E?style=for-the-badge&logo=amazonaws&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
+
+---
+
+## Arquitetura AWS (Terraform)
+
+![Arquitetura AWS do Projeto](./assets/Gemini_Generated_Image_afc193f625b9bd86.jpeg)
+
+### Como a Rede e Segurança Funcionam
+1. **Remote State Seguro:** o estado do Terraform (`terraform.tfstate`) é armazenado em um bucket **Amazon S3** dedicado com criptografia, versionamento e lock nativo (`use_lockfile`), configurado via `backend.hcl` local.
+2. **Isolamento em 2 Zonas de Disponibilidade (`us-east-1a` / `us-east-1b`):**
+   - **Subnets Públicas (`10.0.1.0/24` e `10.0.2.0/24`):** roteadas para o **Internet Gateway (IGW)** para hospedar Load Balancers (`ALB`) e o **NAT Gateway**.
+   - **Subnets Privadas (`10.0.11.0/24` e `10.0.12.0/24`):** sem IP público; saída à internet apenas via **NAT Gateway**.
+3. **Security Groups em Camadas (Menor Privilégio):**
+   - `alb-sg` → aceita HTTP/HTTPS (`80`/`443`) da internet.
+   - `app-sg` → aceita porta `3000` **somente** do `alb-sg`.
+   - `rds-sg` → aceita PostgreSQL (`5432`) **somente** do `app-sg`.
+
+---
+
+## Pré-requisitos do Ambiente
+
+- **Node.js 20+** e **npm**
+- **Docker** e **Docker Compose**
+- **Git Bash** (ou shell Linux/macOS para executar os scripts `.sh`)
+- **Terraform >= 1.10.0** e **AWS CLI v2** (para a camada de IaC)
+
+---
 
 ## Estrutura do Projeto
 
 ```text
+├── .github/workflows/
+│   └── ci.yml                  # CI: testes com cobertura, build TS, build Docker e scan Trivy
+├── assets/                     # Imagens do banner e diagrama da arquitetura
+├── docs/                       # Guias e roteiros técnicos do projeto
+├── scripts/
+│   ├── entrypoint.sh           # Aguarda Postgres, roda migrations e inicia a API
+│   ├── smoke-test.sh           # Validação automatizada de /health + CRUD via curl
+│   └── dev-setup.sh            # Setup inicial do ambiente local
 ├── src/
-│   ├── controllers/    # Controladores HTTP
-│   ├── database/       # Configuração do DataSource (TypeORM)
-│   ├── entities/       # Entidades do banco de dados
-│   ├── errors/         # Tratamento de erros de domínio (AppError)
-│   ├── interfaces/     # Contratos e DTOs (SOLID)
-│   ├── migrations/     # Migrations do TypeORM
-│   ├── repositories/   # Camada de acesso a dados
-│   ├── routes/         # Rotas da API
-│   ├── services/       # Regras de negócio
-│   ├── app.ts          # Configuração do Express e rotas
-│   └── server.ts       # Inicialização do DataSource e servidor
-├── scripts/            # Scripts de automação (entrypoint, smoke test e setup)
-├── terraform/          # Infraestrutura como Código (AWS)
-├── docs/               # Guias e documentação técnica
-├── Dockerfile          # Build multi-stage para produção
-└── docker-compose.yml  # Orquestração local (API + PostgreSQL)
+│   ├── controllers/            # Controladores HTTP + testes unitários
+│   ├── database/               # DataSource do TypeORM
+│   ├── entities/               # Entidade User (UUID + Soft Delete)
+│   ├── errors/                 # Tratamento de erros (AppError)
+│   ├── interfaces/             # Contratos e DTOs (SOLID)
+│   ├── migrations/             # Migrations do banco de dados
+│   ├── repositories/           # Repositório TypeORM + testes unitários
+│   ├── routes/                 # Rotas da API
+│   ├── services/               # Regras de negócio + testes unitários
+│   ├── app.ts                  # Configuração do Express e /health
+│   └── server.ts               # Bootstrap do servidor e DataSource
+├── terraform/
+│   ├── modules/network/        # Módulo de VPC, Subnets, IGW, NAT, Route Tables e SGs
+│   ├── backend.hcl.example     # Modelo de configuração do Remote State S3
+│   ├── terraform.tfvars.example# Modelo de variáveis do ambiente
+│   ├── main.tf / providers.tf / variables.tf / versions.tf / outputs.tf
+├── Dockerfile                  # Build multi-stage com usuário non-root (node)
+└── docker-compose.yml          # Orquestração local (API + PostgreSQL 16)
 ```
+
+---
 
 ## Como Executar
 
-### Opção 1 — Tudo via Docker Compose (Recomendado)
+### Opção 1 — Full Stack com Docker Compose (Recomendado)
 
 ```bash
-docker compose up --build -d
+# Subir PostgreSQL + API (build da imagem + migrations automáticas via entrypoint.sh)
+docker compose up --build -d --wait
+
+# Verificar containers e saúde
+docker compose ps
 ```
 
-A API executará automaticamente as migrations via `scripts/entrypoint.sh` e ficará disponível em `http://localhost:3000`.
-
-Para rodar o smoke test automatizado:
+Rodar o **Smoke Test** automatizado contra a aplicação no ar:
 ```bash
 bash scripts/smoke-test.sh
 ```
 
+Para parar os containers:
+```bash
+docker compose down
+```
+
 ### Opção 2 — Desenvolvimento Local
 
-1. Copie o arquivo de variáveis de ambiente:
-   ```bash
-   cp .env.example .env
-   ```
-2. Instale as dependências e suba o PostgreSQL:
-   ```bash
-   npm install
-   docker compose up -d --wait postgres
-   ```
-3. Execute as migrations e inicie em modo desenvolvimento:
-   ```bash
-   npm run migration:run
-   npm run dev
-   ```
-4. Execute os testes unitários:
-   ```bash
-   npm test
-   ```
+```bash
+# 1. Preparar ambiente automaticamente (cria .env, sobe Postgres, roda migrations e testes)
+bash scripts/dev-setup.sh
 
-## Endpoints
+# 2. Iniciar API em modo desenvolvimento
+npm run dev
+```
 
-- `GET /health` — Healthcheck da API e conexão com o PostgreSQL
-- `POST /users` — Criar usuário (`{ "name": "string", "email": "string" }`)
-- `GET /users` — Listar usuários ativos
-- `GET /users/:id` — Buscar usuário por ID (UUID)
-- `PUT /users/:id` / `PATCH /users/:id` — Atualizar usuário
-- `DELETE /users/:id` — Soft delete de usuário
+### Opção 3 — Validar Infraestrutura Terraform
+
+```bash
+cd terraform
+cp backend.hcl.example backend.hcl   # preencha com o nome do seu bucket de state
+export AWS_PROFILE=devops-lab-tf     # perfil AWS autenticado
+terraform init -backend-config=backend.hcl
+terraform validate
+terraform plan
+```
+
+---
+
+## Endpoints da API
+
+| Método | Rota | Descrição |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Healthcheck da API e validação real de conexão com o PostgreSQL (`SELECT 1`) |
+| `POST` | `/users` | Cria um novo usuário (`{ "name": "string", "email": "string" }`) |
+| `GET` | `/users` | Lista todos os usuários ativos |
+| `GET` | `/users/:id` | Busca um usuário pelo UUID |
+| `PUT` / `PATCH` | `/users/:id` | Atualiza dados de um usuário |
+| `DELETE` | `/users/:id` | Remove um usuário via **Soft Delete** (`deleted_at`) |
+
+---
 
 ## Pipeline CI/CD
 
-O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executa em pushes e pull requests para `main`, `develop` e `staging`:
-1. **Build e Testes (`build-and-test`):** Node.js 20.x, `npm ci`, `npm run test:coverage` e `npm run build`.
-2. **Container e Segurança (`docker-build-and-scan`):** build da imagem Docker e scan de vulnerabilidades com **Trivy**.
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) é disparado em `push` e `pull_request` para `main`, `develop` e `staging`:
+
+1. **`build-and-test`:** configura Node.js `20.x`, instala dependências (`npm ci`), executa os testes com cobertura (`npm run test:coverage`) e compila o TypeScript (`npm run build`).
+2. **`docker-build-and-scan`:** realiza o build da imagem Docker a partir do `Dockerfile` e executa scan de vulnerabilidades (`CRITICAL`, `HIGH`) com **Trivy**.
