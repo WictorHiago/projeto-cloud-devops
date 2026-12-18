@@ -1,4 +1,5 @@
 services:
+  # serviço do postgres
   postgres:
     image: postgres:16-alpine
     container_name: projeto-cloud-devops-postgres
@@ -16,6 +17,28 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  # serviço da API
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: projeto-cloud-devops-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-3000}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASS: ${DB_PASS:-postgres}
+      DB_NAME: ${DB_NAME:-app_dev}
+    command: sh -c "npx typeorm migration:run -d dist/database/data-source.js && node dist/server.js"
 
 volumes:
   postgres_data:
