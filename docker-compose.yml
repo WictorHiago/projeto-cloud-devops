@@ -38,7 +38,6 @@ services:
       DB_USER: ${DB_USER:-postgres}
       DB_PASS: ${DB_PASS:-postgres}
       DB_NAME: ${DB_NAME:-app_dev}
-    command: sh -c "npx typeorm migration:run -d dist/database/data-source.js && node dist/server.js"
 
 volumes:
   postgres_data:
