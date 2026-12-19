@@ -164,13 +164,6 @@ resource "aws_security_group" "rds" {
   description = "Permite PostgreSQL (5432) apenas vindo do SG da aplicacao"
   vpc_id      = aws_vpc.this.id
 
-  ingress {
-    from_port       = 5432
-    to_port         = 5432
-    protocol        = "tcp"
-    security_groups = [aws_security_group.app.id]
-  }
-
   egress {
     from_port   = 0
     to_port     = 0
@@ -179,4 +172,14 @@ resource "aws_security_group" "rds" {
   }
 
   tags = { Name = "${local.name_prefix}-rds-sg" }
+}
+
+resource "aws_security_group_rule" "app_to_rds" {
+  type                     = "ingress"
+  from_port                = 5432
+  to_port                  = 5432
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.rds.id
+  source_security_group_id = aws_security_group.app.id
+  description              = "Permite PostgreSQL (5432) vindo do app-sg"
 }
