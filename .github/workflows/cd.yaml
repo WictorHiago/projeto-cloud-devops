@@ -50,10 +50,11 @@ jobs:
         run: |
           aws eks update-kubeconfig --region ${{ env.AWS_REGION }} --name ${{ env.EKS_CLUSTER_NAME }}
 
-      - name: Atualizar imagem no Deployment do EKS
+      - name: Aplicar Service e atualizar imagem no Deployment do EKS
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
+          kubectl apply -f k8s/06-service.yaml
           kubectl set image deployment/api api=$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG -n ${{ env.K8S_NAMESPACE }}
           kubectl rollout status deployment/api -n ${{ env.K8S_NAMESPACE }} --timeout=180s

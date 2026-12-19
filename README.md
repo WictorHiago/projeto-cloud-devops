@@ -154,6 +154,9 @@ kind load docker-image api-crud-ts:latest --name lab-k8s
 # 3. Aplique os manifestos
 kubectl apply -f k8s/
 kubectl rollout status deployment/api -n projeto-cloud-devops
+
+# 4. (No EKS) Obtenha o endereço público do Load Balancer
+kubectl get svc api-service -n projeto-cloud-devops
 ```
 
 ---
@@ -182,4 +185,4 @@ Disparado em `push` e `pull_request` para `main`, `develop` e `staging`:
 Disparado após o workflow `CI` concluir com sucesso na `main` (ou manualmente via `workflow_dispatch`):
 1. Autentica na AWS via **OIDC** (`aws-actions/configure-aws-credentials@v4` usando `secrets.AWS_ROLE_ARN`).
 2. Faz login no **Amazon ECR**, realiza o build e envia a imagem taggeada com `${{ github.sha }}` e `latest`.
-3. Atualiza o `kubeconfig` do **Amazon EKS** e executa o rolling update do `Deployment` (`kubectl set image` + `kubectl rollout status`).
+3. Atualiza o `kubeconfig` do **Amazon EKS**, aplica o `Service` (`LoadBalancer` público) e executa o rolling update do `Deployment` (`kubectl apply -f k8s/06-service.yaml`, `kubectl set image` + `kubectl rollout status`).
