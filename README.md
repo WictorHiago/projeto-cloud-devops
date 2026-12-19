@@ -66,7 +66,8 @@ Compose + Shell Scripts  ──────▶  Imagem validada no CI   ──�
 
 ```text
 ├── .github/workflows/
-│   └── ci.yml                  # CI: testes com cobertura, build TS, build Docker e scan Trivy
+│   ├── ci.yml                  # CI: testes com cobertura, build TS, build Docker e scan Trivy
+│   └── cd.yaml                 # CD: autenticação OIDC na AWS, push para ECR e deploy no EKS
 ├── assets/                     # Imagens do banner e diagrama da arquitetura
 ├── docs/                       # Guias e roteiros técnicos do projeto
 ├── scripts/
@@ -172,7 +173,13 @@ kubectl rollout status deployment/api -n projeto-cloud-devops
 
 ## Pipeline CI/CD
 
-O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) é disparado em `push` e `pull_request` para `main`, `develop` e `staging`:
-
+### 1. Integração Contínua ([`.github/workflows/ci.yml`](.github/workflows/ci.yml))
+Disparado em `push` e `pull_request` para `main`, `develop` e `staging`:
 1. **`build-and-test`:** configura Node.js `20.x`, instala dependências (`npm ci`), executa os testes com cobertura (`npm run test:coverage`) e compila o TypeScript (`npm run build`).
 2. **`docker-build-and-scan`:** realiza o build da imagem Docker a partir do `Dockerfile` e executa scan de vulnerabilidades (`CRITICAL`, `HIGH`) com **Trivy**.
+
+### 2. Entrega Contínua ([`.github/workflows/cd.yaml`](.github/workflows/cd.yaml))
+Disparado após o workflow `CI` concluir com sucesso na `main` (ou manualmente via `workflow_dispatch`):
+1. Autentica na AWS via **OIDC** (`aws-actions/configure-aws-credentials@v4` usando `secrets.AWS_ROLE_ARN`).
+2. Faz login no **Amazon ECR**, realiza o build e envia a imagem taggeada com `${{ github.sha }}` e `latest`.
+3. Atualiza o `kubeconfig` do **Amazon EKS** e executa o rolling update do `Deployment` (`kubectl set image` + `kubectl rollout status`).
