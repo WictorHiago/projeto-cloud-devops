@@ -6,6 +6,7 @@ metadata:
 data:
   NODE_ENV: "production"
   PORT: "3000"
-  DB_HOST: "postgres-service"
+  DB_HOST: "projeto-cloud-devops-dev-postgres.ck1o04kygkw7.us-east-1.rds.amazonaws.com"
   DB_PORT: "5432"
   DB_NAME: "app_dev"
+  DB_SSL: "true"

@@ -12,6 +12,7 @@ export const AppDataSource = new DataSource({
   password: process.env.DB_PASS || '',
   database: process.env.DB_NAME || '',
   synchronize: false,
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
   logging: process.env.DB_LOGGING === 'true',
   entities: [User],
   migrations: [path.join(__dirname, '..', 'migrations', '*{.ts,.js}')]
